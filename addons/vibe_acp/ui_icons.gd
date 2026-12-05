@@ -1,24 +1,21 @@
 class_name VibeAcpIcons
 extends RefCounted
-## Icon loading that works both inside the Godot editor and in a standalone
-## app (e.g. Geedee): prefer the editor's native theme icon when available
-## (EditorIcons only exists in the editor), otherwise fall back to the SVG
-## bundled in this addon's icons/ directory, which renders identically in both.
+## Bundled icons from this addon's icons/ directory, used everywhere — in the
+## Godot editor and in standalone apps (e.g. Geedee) alike — so the UI looks
+## identical in both. EditorIcons is deliberately NOT consulted:
+## get_theme_icon() returns Godot's fallback "broken image" texture (not null)
+## when the theme type doesn't exist, which is what happens outside the editor.
 ##
 ## Bundled SVGs use a neutral mid-gray so they read on dark and light themes;
 ## replace them with proper artwork later — the lookup contract stays the same.
 
 const ICONS_DIR := "res://addons/vibe_acp/icons/"
 
-## editor_icon_name: EditorIcons theme item ("" to skip the theme lookup).
-## bundled_file: file name inside icons/. Returns null if neither exists.
-static func icon(c: Control, editor_icon_name: String, bundled_file: String) -> Texture2D:
-	if editor_icon_name != "":
-		var t := c.get_theme_icon(editor_icon_name, "EditorIcons")
-		if t != null:
-			return t
-	if bundled_file != "":
-		var path := ICONS_DIR + bundled_file
-		if ResourceLoader.exists(path):
-			return load(path)
+## Returns the bundled icon texture, or null if the file is missing.
+static func icon(bundled_file: String) -> Texture2D:
+	if bundled_file == "":
+		return null
+	var path := ICONS_DIR + bundled_file
+	if ResourceLoader.exists(path):
+		return load(path)
 	return null

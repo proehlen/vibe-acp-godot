@@ -199,7 +199,7 @@ func _build_ui() -> void:
 
 	_disconnect_btn = Button.new()
 	_disconnect_btn.tooltip_text = "Disconnect (stops the vibe-acp process)"
-	var close_icon := VibeAcpIcons.icon(_disconnect_btn, "Close", "close.svg")
+	var close_icon := VibeAcpIcons.icon("close.svg")
 	if close_icon != null:
 		_disconnect_btn.icon = close_icon
 	else:
@@ -211,7 +211,7 @@ func _build_ui() -> void:
 
 	var new_btn := Button.new()
 	new_btn.tooltip_text = "Start a new session (fresh context)"
-	var plus_icon := VibeAcpIcons.icon(new_btn, "Add", "plus.svg")
+	var plus_icon := VibeAcpIcons.icon("plus.svg")
 	if plus_icon != null:
 		new_btn.icon = plus_icon
 	else:
@@ -220,7 +220,7 @@ func _build_ui() -> void:
 	header.add_child(new_btn)
 	var compact_btn := Button.new()
 	compact_btn.tooltip_text = "Ask the agent to compact the conversation (/compact) — summarizes the context to save tokens"
-	var compact_icon := VibeAcpIcons.icon(compact_btn, "", "compact.svg")
+	var compact_icon := VibeAcpIcons.icon("compact.svg")
 	if compact_icon != null:
 		compact_btn.icon = compact_icon
 	else:
@@ -248,7 +248,7 @@ func _build_ui() -> void:
 	header.add_child(_session_option)
 	var refresh_btn := Button.new()
 	refresh_btn.tooltip_text = "Refresh session list"
-	var reload_icon := VibeAcpIcons.icon(refresh_btn, "Reload", "reload.svg")
+	var reload_icon := VibeAcpIcons.icon("reload.svg")
 	if reload_icon != null:
 		refresh_btn.icon = reload_icon
 	else:

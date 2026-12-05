@@ -58,7 +58,7 @@ func _init() -> void:
 	_debug_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_debug_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_debug_toggle.focus_mode = Control.FOCUS_NONE
-	var arrow := VibeAcpIcons.icon(_debug_toggle, "ArrowRight", "chevron_right.svg")
+	var arrow := VibeAcpIcons.icon("chevron_right.svg")
 	if arrow != null:
 		_debug_toggle.icon = arrow
 	_debug_toggle.toggled.connect(_on_debug_toggled)
@@ -95,8 +95,7 @@ func _bounded_scroll(content: Control, min_scroll_size: Vector2) -> ScrollContai
 
 func _on_debug_toggled(pressed: bool) -> void:
 	_debug_scroll.visible = pressed
-	var arrow := VibeAcpIcons.icon(_debug_toggle, "ArrowDown" if pressed else "ArrowRight",
-		"chevron_down.svg" if pressed else "chevron_right.svg")
+	var arrow := VibeAcpIcons.icon("chevron_down.svg" if pressed else "chevron_right.svg")
 	if arrow != null:
 		_debug_toggle.icon = arrow
 	_refit()  # grow/shrink the window to the new content, still fully on screen
