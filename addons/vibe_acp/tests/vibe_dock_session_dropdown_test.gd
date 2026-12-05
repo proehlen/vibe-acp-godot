@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Session dropdown selection contract: the selected entry must always mirror
 ## client.session_id — the matching item when the current session is in the
-## session/list result, and BLANK (select(-1)) while it is not (a fresh session
+## session/list result, and the "Session" placeholder (index 0) while it is not (a fresh session
 ## is not persisted by vibe-acp until its first prompt, so right after editor
 ## start or the New button the list does not contain the current session).
 ## add_item() auto-selects the first (latest) item after clear(), which
@@ -87,9 +87,9 @@ func test_new_session_leaves_dropdown_blank_and_picking_latest_resumes_it() -> v
 	f["client"].session_id = "sid-new-999"  # current session, not in the list
 	f["dock"]._on_sessions_listed(_sessions())
 	var opt: OptionButton = f["dock"]._session_option
-	assert_that(opt.selected).is_equal(-1)  # blank, NOT the latest session
-	assert_that(opt.get_selected_metadata()).is_null()
-	_click(f, 0)  # pick the latest session from the blank state
+	assert_that(opt.selected).is_equal(0)  # "Session" placeholder, NOT the latest session
+	assert_that(str(opt.get_selected_metadata())).is_equal("")
+	_click(f, 1)  # pick the latest session from the placeholder state
 	var loads := _load_requests(f["transport"])
 	assert_that(loads).has_size(1)
 	assert_that(loads[0]["params"]["sessionId"]).is_equal("sid-latest-111")
@@ -109,8 +109,8 @@ func test_new_session_button_path_leaves_dropdown_blank() -> void:
 	f["client"].session_id = "sid-new-999"
 	f["dock"]._on_session_ready("sid-new-999", {})
 	f["dock"]._on_sessions_listed(_sessions())  # session/list response; new id not persisted yet
-	assert_that(f["dock"]._session_option.selected).is_equal(-1)
-	_click(f, 0)
+	assert_that(f["dock"]._session_option.selected).is_equal(0)
+	_click(f, 1)
 	var loads := _load_requests(f["transport"])
 	assert_that(loads).has_size(1)
 	assert_that(loads[0]["params"]["sessionId"]).is_equal("sid-latest-111")
@@ -124,11 +124,11 @@ func test_current_session_in_list_is_selected() -> void:
 	f["client"].session_id = "sid-older-222"
 	f["dock"]._on_sessions_listed(_sessions())
 	var opt: OptionButton = f["dock"]._session_option
-	assert_that(opt.selected).is_equal(1)  # the current session, not item 0 (latest)
+	assert_that(opt.selected).is_equal(2)  # the current session, not item 1 (latest)
 	assert_that(str(opt.get_item_metadata(opt.selected))).is_equal("sid-older-222")
-	_click(f, 1)  # re-click current session: must NOT session/load it again
+	_click(f, 2)  # re-click current session: must NOT session/load it again
 	assert_that(_load_requests(f["transport"])).is_empty()
-	_click(f, 0)  # pick the latest instead
+	_click(f, 1)  # pick the latest instead
 	var loads := _load_requests(f["transport"])
 	assert_that(loads).has_size(1)
 	assert_that(loads[0]["params"]["sessionId"]).is_equal("sid-latest-111")
@@ -141,25 +141,26 @@ func test_selection_follows_current_session_after_refresh() -> void:
 	var f := _make_dock()
 	f["client"].session_id = "sid-new-999"
 	f["dock"]._on_sessions_listed(_sessions())
-	assert_that(f["dock"]._session_option.selected).is_equal(-1)
+	assert_that(f["dock"]._session_option.selected).is_equal(0)
 	# the new session got its first prompt -> persisted -> now listed, newest first
 	f["client"].session_id = "sid-new-999"
 	var with_new: Array = [{"sessionId": "sid-new-999", "title": "current"}] + _sessions()
 	f["dock"]._on_sessions_listed(with_new)
 	var opt: OptionButton = f["dock"]._session_option
-	assert_that(opt.selected).is_equal(0)
+	assert_that(opt.selected).is_equal(1)
 	assert_that(str(opt.get_item_metadata(opt.selected))).is_equal("sid-new-999")
 	_free_dock(f)
 
 
-## No client / empty list: nothing may be selected either.
+## No client / empty list: only the "Session" placeholder is selected.
 func test_blank_when_no_client_or_empty_list() -> void:
 	var f := _make_dock()
 	f["dock"].client = null
 	f["dock"]._on_sessions_listed(_sessions())
-	assert_that(f["dock"]._session_option.selected).is_equal(-1)
+	assert_that(f["dock"]._session_option.selected).is_equal(0)
+	assert_that(str(f["dock"]._session_option.get_selected_metadata())).is_equal("")
 	f["dock"].client = f["client"]
 	f["client"].session_id = "sid-x"
 	f["dock"]._on_sessions_listed([])
-	assert_that(f["dock"]._session_option.selected).is_equal(-1)
+	assert_that(f["dock"]._session_option.selected).is_equal(0)
 	_free_dock(f)

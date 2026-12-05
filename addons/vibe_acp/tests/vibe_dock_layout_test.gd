@@ -25,7 +25,7 @@ func test_minimum_width_stays_small_with_long_session_and_mode_names() -> void:
 	# a long stored session title / mode name must not inflate the dock's
 	# minimum width (OptionButton.fit_to_longest_item = false caps it)
 	dock._session_option.add_item("abc12345 — " + "a very long session title ".repeat(5))
-	dock._session_option.select(0)
+	dock._session_option.select(dock._session_option.item_count - 1)  # the long item, past the placeholder
 	dock._mode_option.add_item("a very long approval mode name that would overflow")
 	dock._mode_option.select(0)
 	await get_tree().process_frame

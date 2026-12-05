@@ -199,7 +199,7 @@ func _build_ui() -> void:
 
 	_disconnect_btn = Button.new()
 	_disconnect_btn.tooltip_text = "Disconnect (stops the vibe-acp process)"
-	var close_icon: Texture2D = get_theme_icon("Close", "EditorIcons")
+	var close_icon := VibeAcpIcons.icon(_disconnect_btn, "Close", "close.svg")
 	if close_icon != null:
 		_disconnect_btn.icon = close_icon
 	else:
@@ -210,20 +210,25 @@ func _build_ui() -> void:
 	header.add_child(_disconnect_btn)
 
 	var new_btn := Button.new()
-	new_btn.text = "New"
 	new_btn.tooltip_text = "Start a new session (fresh context)"
+	var plus_icon := VibeAcpIcons.icon(new_btn, "Add", "plus.svg")
+	if plus_icon != null:
+		new_btn.icon = plus_icon
+	else:
+		new_btn.text = "New"
 	new_btn.pressed.connect(_on_new_session)
 	header.add_child(new_btn)
 	var compact_btn := Button.new()
-	compact_btn.text = "Compact"
-	compact_btn.tooltip_text = "Ask the agent to compact the conversation (/compact)"
+	compact_btn.tooltip_text = "Ask the agent to compact the conversation (/compact) — summarizes the context to save tokens"
+	var compact_icon := VibeAcpIcons.icon(compact_btn, "", "compact.svg")
+	if compact_icon != null:
+		compact_btn.icon = compact_icon
+	else:
+		compact_btn.text = "Compact"
 	compact_btn.pressed.connect(func() -> void: _send_text("/compact"))
 	header.add_child(compact_btn)
 	header.add_child(VSeparator.new())
 
-	var s_lbl := Label.new()
-	s_lbl.text = "Session:"
-	header.add_child(s_lbl)
 	_session_option = OptionButton.new()
 	_session_option.custom_minimum_size.x = 120
 	# without this the option's min width grows to the longest item text
@@ -235,10 +240,15 @@ func _build_ui() -> void:
 			var sid := str(_session_option.get_item_metadata(i))
 			if sid != "" and sid != client.session_id:
 				client.load_or_new(sid))
+	# placeholder first entry: shows "Session" while the current session is not
+	# in the list yet (fresh session); its empty metadata makes picking it a no-op
+	_session_option.add_item("Session")
+	_session_option.set_item_metadata(0, "")
+	_session_option.select(0)
 	header.add_child(_session_option)
 	var refresh_btn := Button.new()
 	refresh_btn.tooltip_text = "Refresh session list"
-	var reload_icon: Texture2D = get_theme_icon("Reload", "EditorIcons")
+	var reload_icon := VibeAcpIcons.icon(refresh_btn, "Reload", "reload.svg")
 	if reload_icon != null:
 		refresh_btn.icon = reload_icon
 	else:
@@ -247,9 +257,6 @@ func _build_ui() -> void:
 	refresh_btn.pressed.connect(func() -> void: if client != null: client.list_sessions())
 	header.add_child(refresh_btn)
 
-	var m_lbl := Label.new()
-	m_lbl.text = "Mode:"
-	header.add_child(m_lbl)
 	_mode_option = OptionButton.new()
 	_mode_option.custom_minimum_size.x = 110
 	_mode_option.fit_to_longest_item = false
@@ -736,7 +743,13 @@ func _populate_modes(modes: Variant) -> void:
 
 func _on_sessions_listed(sessions: Array) -> void:
 	_session_option.clear()
-	var current_idx := -1
+	# placeholder first: the dropdown reads "Session" while the current session
+	# is not in the list yet (a fresh session is not persisted by vibe-acp until
+	# its first prompt, e.g. right after editor start or the New button). Its
+	# empty metadata makes picking it a no-op (see the item_selected handler).
+	_session_option.add_item("Session")
+	_session_option.set_item_metadata(0, "")
+	var current_idx := 0
 	for s in sessions:
 		if s is Dictionary:
 			var sid := str(s.get("sessionId", ""))
@@ -748,10 +761,9 @@ func _on_sessions_listed(sessions: Array) -> void:
 			if client != null and sid == client.session_id:
 				current_idx = _session_option.item_count - 1
 	# add_item() auto-selects the first (latest) item after clear(); override that
-	# so the selection always mirrors the current session — blank while the current
-	# session is not in the list yet (a fresh session is not persisted by vibe-acp
-	# until its first prompt, e.g. right after editor start or the New button).
-	# select() does not emit item_selected, so this never triggers a load.
+	# so the selection always mirrors the current session — the "Session"
+	# placeholder while the current session is not in the list yet. select() does
+	# not emit item_selected, so this never triggers a load.
 	_session_option.select(current_idx)
 
 func _on_prompt_finished(_sid: String, _result: Variant, error: Variant) -> void:
