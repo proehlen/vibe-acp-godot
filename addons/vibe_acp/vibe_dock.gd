@@ -43,6 +43,11 @@ var client_info := {
 	"version": "0.1.0",
 }
 
+## Set false before the dock enters the tree to skip the automatic connect on
+## startup (the Connect button still works). Combined with the persisted
+## vibe_acp/auto_connect setting in _should_auto_connect().
+var auto_connect := true
+
 var _project_root := ""
 var _connect_btn: Button
 var _disconnect_btn: Button
@@ -153,9 +158,14 @@ func _ready() -> void:
 	add_child(_account_timer)
 	_account_timer.start()
 	_append_line_role(TranscriptRoles.ROLE_SYS, "Dock ready. " +
-		("Connecting automatically…" if VibeAcpSettings.is_auto_connect() else "Press Connect to start the agent."))
-	if VibeAcpSettings.is_auto_connect():
+		("Connecting automatically…" if _should_auto_connect() else "Press Connect to start the agent."))
+	if _should_auto_connect():
 		connect_to_agent()
+
+## Embedder hook: set `auto_connect = false` before the dock enters the tree to
+## suppress the automatic connect (e.g. headless tests must not spawn vibe-acp).
+func _should_auto_connect() -> bool:
+	return auto_connect and VibeAcpSettings.is_auto_connect()
 
 func shutdown() -> void:
 	if client != null:
