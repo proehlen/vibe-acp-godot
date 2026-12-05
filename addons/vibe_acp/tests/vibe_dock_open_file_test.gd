@@ -32,3 +32,12 @@ func test_meta_click_without_handler_is_noop_outside_editor() -> void:
 	dock._on_transcript_meta_clicked({"path": "", "line": 0})  # empty path: ignored
 	dock._on_transcript_meta_clicked("not a dictionary")  # ignored
 	auto_free(dock)
+
+
+func test_auto_connect_hook_suppresses_settings_default() -> void:
+	var dock := _make_dock()
+	# headless: the persisted setting defaults to true, the embedder hook wins
+	assert_that(dock._should_auto_connect()).is_true()
+	dock.auto_connect = false
+	assert_that(dock._should_auto_connect()).is_false()
+	auto_free(dock)
