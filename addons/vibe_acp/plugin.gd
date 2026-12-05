@@ -18,7 +18,14 @@ func _exit_tree() -> void:
 	if _dock != null:
 		_dock.shutdown()
 		remove_control_from_bottom_panel(_dock)
-		_dock.queue_free()
+		# free(), not queue_free(): at editor shutdown the deferred queue is no
+		# longer flushed, and remove_control_from_bottom_panel() has already taken
+		# the dock out of the tree — a queue_free()'d dock then leaks (CanvasItem
+		# RID + the whole client stack it owns), which the engine reports as
+		# leaked ObjectDB instances / resources at exit.
+		if _dock.is_inside_tree():
+			_dock.get_parent().remove_child(_dock)
+		_dock.free()
 		_dock = null
 
 func get_plugin_name() -> String:

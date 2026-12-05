@@ -159,7 +159,7 @@ func _ready() -> void:
 
 func shutdown() -> void:
 	if client != null:
-		client.connection.close()
+		client.dispose()  # closes the connection and breaks the handler self-cycle
 		client = null
 
 func _notification(what: int) -> void:
@@ -569,7 +569,7 @@ func connect_to_agent() -> void:
 
 func disconnect_from_agent() -> void:
 	if client != null:
-		client.connection.close()
+		client.dispose()
 		client = null
 	_handle_disconnect("stopped agent process")
 
@@ -1268,6 +1268,7 @@ func _process(_delta: float) -> void:
 			_was_connected = open
 			if not open:
 				_handle_disconnect("agent process ended (exit %d)" % client.connection.exit_code())
+				client.dispose()
 				client = null
 			else:
 				_update_connection_ui(true)
