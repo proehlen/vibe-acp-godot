@@ -40,6 +40,15 @@ func _init(p_connection: AcpConnection, p_project_root: String = "") -> void:
 func is_open() -> bool:
 	return connection != null and connection.is_open()
 
+## Release the whole object graph. The dispatcher holds a bound
+## _on_session_update handler (a self-reference cycle), so without clearing it
+## the client/connection/dispatcher leak at editor/app shutdown.
+func dispose() -> void:
+	dispatcher.clear_all_handlers()
+	if connection != null:
+		connection.close()
+		connection = null
+
 ## Pump pending bytes through the dispatcher. Call every frame.
 func pump() -> void:
 	if connection == null:

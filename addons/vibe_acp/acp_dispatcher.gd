@@ -33,6 +33,15 @@ func register_notification_handler(method: String, handler: Callable) -> void:
 		_notification_handlers[method] = []
 	_notification_handlers[method].append(handler)
 
+## Drop all handlers. Needed to break reference cycles: a handler registered as
+## a bound method of the object that owns this dispatcher (e.g.
+## AcpClient registers its own _on_session_update) creates a RefCounted cycle
+## that refcounting never collects, leaking the whole object graph at exit.
+func clear_all_handlers() -> void:
+	_pending.clear()
+	_request_handlers.clear()
+	_notification_handlers.clear()
+
 ## send_fn: Callable(Dictionary) used to write replies onto the wire.
 func handle_message(msg: Dictionary, send_fn: Callable) -> void:
 	var msg_has_method := msg.has("method")
