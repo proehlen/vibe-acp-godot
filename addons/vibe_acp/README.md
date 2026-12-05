@@ -88,7 +88,10 @@ browser auth.
   never triggers a call. Sections without
   text are hidden and exactly one bar separates consecutive visible sections.
 - **Transcript** — roles are visually distinct: `You:` (blue), `Vibe:`,
-  `tool:` (yellow), `[sys]`/`[err]`. `Vibe:` messages render a small markdown
+  `tool:` (yellow), `[sys]`/`[err]`. Sent prompts render their `You:` line
+  **locally on send**: vibe-acp ≥ 3.2.0 only echoes `user_message_chunk` back to
+  the Mistral VS Code client, so for every other client the dock draws the line
+  itself (an agent echo, if any, is deduped). `Vibe:` messages render a small markdown
   subset (bbcode stays off): pipe tables become real tables (bold header,
   content-proportional column widths, cell padding and visible cell borders via
   the transcript's `table_border` theme override), `` `code` `` and fenced code blocks render
@@ -198,9 +201,11 @@ godot --headless --path . -s addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/
   get real frames; until fixed, don't drag the dialog — answer it in place.
 ## Known limitations
 
-- **No history replay after resume**: `session/load` does not resend past
-  `session/update`s, so the transcript starts empty after an editor restart.
-  Full history lives in `~/.vibe/logs/session/…` (view with `vibe --resume`).
+- **Resume replays history**: current vibe-acp (≥ 3.2.x) replays the full
+  session history as `session/update`s on `session/load`, so a resumed session
+  shows its past turns — including past `You:` lines. Live prompts are not
+  echoed by the agent (see Transcript above), so those render locally instead.
+  Full history also lives in `~/.vibe/logs/session/…` (view with `vibe --resume`).
 - **Interrupted sessions are not auto-resumed**: if the editor is quit (or the
   agent process dies) while a prompt is in flight, `vibe_acp/last_session_busy`
   stays set and the next start opens a fresh session instead. The interrupted

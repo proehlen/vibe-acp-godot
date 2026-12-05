@@ -102,6 +102,13 @@ var _last_mode := ""  # mode of the last transcript item; blank line on change (
 var _md_stream: MarkdownStream = null  # streaming markdown buffer of the open agent block (null for other roles)
 var render_markdown := true  # test hook; the persisted switch is vibe_acp/render_markdown (see _md_enabled)
 
+# Prompts rendered locally on send (see _send_text). vibe-acp >= 3.2.0 only
+# echoes user_message_chunk back to the Mistral VS Code client, so for every
+# other client the dock renders the "You:" line itself; if the agent does echo
+# the prompt (older vibe-acp), the matching chunk is skipped here to avoid a
+# duplicate. FIFO: one echo per sent prompt, in send order.
+var _pending_user_echoes: Array[String] = []
+
 # Thought blocks: agent_thought_chunk text is buffered per messageId and NEVER
 # appended to the transcript (long reasoning must not push the chat up). While a
 # block streams, a "Thinking" LinkButton overlay at the bottom of the chat area
@@ -576,6 +583,7 @@ func _handle_disconnect(message: String) -> void:
 			# runs the same handlers (respond + free) as the dialog's Cancel button
 			dlg.canceled.emit()
 	_open_dialogs.clear()
+	_pending_user_echoes.clear()
 	_busy = false
 	_cancelling = false
 	_close_block()
@@ -595,6 +603,7 @@ func _on_new_session() -> void:
 	_last_mode = ""
 	_close_block()
 	_tool_calls_by_id.clear()
+	_pending_user_echoes.clear()
 	_busy = false
 	_cancelling = false
 	_turn_label.text = ""
@@ -806,7 +815,11 @@ func _render_update(_sid: String, update: Dictionary) -> void:
 		TranscriptRoles.ROLE_THOUGHT:
 			_thought_chunk(update)
 		TranscriptRoles.ROLE_USER:
-			_append_line_role(TranscriptRoles.ROLE_USER, _content_text(update))
+			var user_text := _content_text(update)
+			if not _pending_user_echoes.is_empty() and _pending_user_echoes[0] == user_text:
+				_pending_user_echoes.pop_front()  # already rendered locally on send
+			else:
+				_append_line_role(TranscriptRoles.ROLE_USER, user_text)
 		TranscriptRoles.ROLE_TOOL:
 			# remember tool_call updates by id: session/request_permission often
 			# carries only the toolCallId hash, and this map turns that hash back
@@ -1204,6 +1217,14 @@ func _send_text(text: String) -> void:
 	_turn_label.text = "working…"
 	_update_send_state()
 	client.prompt(text)
+	# Render the prompt locally: vibe-acp >= 3.2.0 does not echo user_message_chunk
+	# for non-VSCode clients (replay on session/load still includes old prompts,
+	# so this only affects live turns). If the agent does echo it, _render_update
+	# skips the duplicate against _pending_user_echoes.
+	_append_line_role(TranscriptRoles.ROLE_USER, text)
+	_pending_user_echoes.append(text)
+	while _pending_user_echoes.size() > 50:
+		_pending_user_echoes.pop_front()
 	# Only now does this session become the stored one: sessions with no input
 	# are not persisted by vibe-acp. The busy flag marks it as mid-turn until
 	# prompt_finished arrives; if the editor is quit in between, the flag
