@@ -46,15 +46,18 @@ browser auth.
 
 ## Using the dock
 
-- **Connect / disconnect** — Connect is hidden while connected (auto-connect is
-  on); a small ✕ button disconnects and kills the agent process.
+- **Toolbar** — icon buttons (bundled SVGs in `icons/`, so they render in the
+  editor and in standalone apps alike; the editor's native icons are preferred
+  when available): ✕ disconnects and kills the agent process (Connect is hidden
+  while connected), ＋ starts a fresh session and clears the transcript, ⤓
+  sends `/compact`, ⟳ re-queries the session list. All have tooltips. The header
+  is an `HFlowContainer`, so at narrow widths the controls wrap to more rows.
 - **Session dropdown** — populated automatically (`session/list`); pick one to
   resume it (`session/load`). The selection always mirrors the current session:
   it shows the current session's entry when that session appears in the list,
-  and stays **blank** while the current session is not listed yet (a fresh
-  session is not persisted by vibe-acp until its first prompt — right after
-  editor start or **New**). **List/refresh** re-queries. **New** starts a fresh
-  session and clears the transcript.
+  and shows the **Session** placeholder while the current session is not listed
+  yet (a fresh session is not persisted by vibe-acp until its first prompt —
+  right after editor start or the ＋ button).
 - **Startup session** — on editor start the dock opens a **new** session by
   default (no auto-resume), so quitting the editor mid-turn can never make the
   agent silently pick up an abandoned task on the next start. Resume a previous
@@ -63,8 +66,10 @@ browser auth.
   still working when the editor closed (`vibe_acp/last_session_busy`) is
   skipped and only resumable manually.
 - **Mode dropdown** — approval mode (`session/set_mode`: ask / accept-edits /
-  smart-approve / auto-approve), persisted in `vibe_acp/approval_mode`.
-- **Compact** — sends `/compact` so the agent summarizes its context.
+  smart-approve / auto-approve), persisted in `vibe_acp/approval_mode`. The
+  current mode is self-explanatory, so there is no extra "Mode" label.
+- **Compact (⤓)** — sends `/compact` so the agent summarizes its context; useful
+  before a long task or when the status bar's token usage gets high.
 - **Status bar** — a slim row *beneath* the prompt input (smaller font, on a
   translucent dark background strip so it reads as its own section below the
   input, distinct from the editor's bottom panel/tab bar) holds all passive
@@ -141,7 +146,9 @@ browser auth.
 addons/vibe_acp/
 ├── plugin.cfg                  # registers the plugin (script="plugin.gd", relative to the cfg)
 ├── plugin.gd                   # EditorPlugin: adds/removes the dock
-├── vibe_dock.gd                # the dock: header controls (Connect/Disconnect, New, Compact, Session and Mode dropdowns), transcript, input row, and the slim status bar (git branch dropdown, connection/session, turn state, token usage, separated by bars)
+├── vibe_dock.gd                # the dock: header controls (icon buttons Connect/Disconnect, New, Compact, refresh + Session and Mode dropdowns), transcript, input row, and the slim status bar (git branch dropdown, connection/session, turn state, token usage, separated by bars)
+├── ui_icons.gd                 # icon loading: editor theme icon when available, bundled SVG fallback (works in standalone apps)
+├── icons/                      # bundled SVG icons (close, plus, compact, reload, chevrons) used by the toolbar and dialogs
 ├── permission_dialog.gd / permission_text.gd   # permission-request dialog
 ├── thought_dialog.gd           # read-only "thinking"/"thought" viewer behind the transcript link
 ├── new_branch_dialog.gd        # "New branch" name dialog (OK/Cancel) behind the branch dropdown's New… entry
